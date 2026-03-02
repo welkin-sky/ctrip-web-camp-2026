@@ -9,13 +9,6 @@ const config = defineConfig([
       file: 'dist/main.mjs',
     },
   },
-  {
-    input: './qps.ts',
-    platform: 'node',
-    output: {
-      file: 'dist/qps.mjs',
-    },
-  },
 ]);
 
 export default config;
