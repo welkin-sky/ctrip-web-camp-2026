@@ -10,11 +10,12 @@ import { initClient } from '@ts-rest/core';
 import * as v from 'valibot';
 
 // 导入 ts-rest 契约
-import { contract, HotelWithRelationsSchema, RoomTypeWithDiscountSchema } from 'esu-types';
+import { contract, HotelListResponseSchema, HotelWithRelationsSchema, RoomTypeWithDiscountSchema } from 'esu-types';
 
-// 从 Valibot Schema 推断类型
+// Schema 推断类型 从 Valibot
 type HotelWithRelations = v.InferOutput<typeof HotelWithRelationsSchema>;
 type RoomTypeWithDiscount = v.InferOutput<typeof RoomTypeWithDiscountSchema>;
+type HotelListResponse = v.InferOutput<typeof HotelListResponseSchema>;
 
 // 导入真正的路由处理器工厂
 import { createRouter } from './routers/index.js';
@@ -1885,15 +1886,17 @@ describe('酒店模块', () => {
 
     it('分页边界 - 超出范围返回空数组', async () => {
       const allResult = await client.hotels.list({ query: { limit: '10' } });
-      const total = allResult.body.total;
+      const allData = v.parse(HotelListResponseSchema, allResult.body);
+      const total = allData.total;
 
       const result = await client.hotels.list({
-        query: { page: 999, limit: 10 },
+        query: { page: '999', limit: '10' },
       });
 
       expect(result.status).toBe(200);
-      expect(result.body.hotels).toEqual([]);
-      expect(result.body.total).toBe(total);
+      const data = v.parse(HotelListResponseSchema, result.body);
+      expect(data.hotels).toEqual([]);
+      expect(data.total).toBe(total);
     });
 
     it('促销折扣 - 验证百分比折扣正确计算', async () => {
