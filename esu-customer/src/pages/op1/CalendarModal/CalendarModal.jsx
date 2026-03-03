@@ -58,6 +58,7 @@ export default function CalendarModal({ visible, onClose, onConfirm, checkIn, ch
     const d = checkIn ? new Date(checkIn) : new Date()
     return d.getMonth()
   })
+  const [monthsCount, setMonthsCount] = useState(6)
 
   const today = new Date()
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
@@ -98,12 +99,13 @@ export default function CalendarModal({ visible, onClose, onConfirm, checkIn, ch
       const d = checkIn ? new Date(checkIn) : new Date()
       setStartYear(d.getFullYear())
       setStartMonth(d.getMonth())
+      setMonthsCount(6)
     }
   }, [visible, checkIn, checkOut])
 
   const monthsData = useMemo(
-    () => generateMonthsData(startYear, startMonth, 3, selected, marks, todayStr),
-    [startYear, startMonth, selected, marks, todayStr]
+    () => generateMonthsData(startYear, startMonth, monthsCount, selected, marks, todayStr),
+    [startYear, startMonth, monthsCount, selected, marks, todayStr]
   )
 
   const handleDateClick = (dateStr, disabled) => {
@@ -148,6 +150,10 @@ export default function CalendarModal({ visible, onClose, onConfirm, checkIn, ch
     }
   }
 
+  const handleScrollToLower = () => {
+    setMonthsCount(prev => prev + 3)
+  }
+
   if (!visible) return null
 
   return (
@@ -169,7 +175,7 @@ export default function CalendarModal({ visible, onClose, onConfirm, checkIn, ch
           <Text className='nav-arrow' onClick={handleNextMonth}>〉</Text>
         </View>
 
-        <ScrollView scrollY className='calendar-scroll'>
+        <ScrollView scrollY className='calendar-scroll' onScrollToLower={handleScrollToLower} lowerThreshold={100}>
           {monthsData.map(({ year, month, weeks }) => (
             <View key={`${year}-${month}-${selected.in}-${selected.out}`} className='month-block'>
               <View className='month-title'>{year}年{month + 1}月</View>

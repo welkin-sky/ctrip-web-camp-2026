@@ -104,8 +104,8 @@ export const fetchHotelList = async (params = {}) => {
 
     const queryParams = new URLSearchParams()
     
-    if (keyword || city) {
-      queryParams.append('keyword', keyword || city || '')
+    if (keyword) {
+      queryParams.append('keyword', keyword)
     }
     if (tag) {
       queryParams.append('keyword', tag)
@@ -132,9 +132,9 @@ export const fetchHotelList = async (params = {}) => {
     if (userLat !== undefined && userLng !== undefined) {
       queryParams.append('userLat', String(userLat))
       queryParams.append('userLng', String(userLng))
-      if (maxDistance) {
-        queryParams.append('radius', String(maxDistance / 1000))
-      }
+    }
+    if (maxDistance && maxDistance > 0) {
+      queryParams.append('radius', String(maxDistance / 1000))
     }
     
     const sortByMap = {
@@ -181,6 +181,19 @@ export const fetchHotelList = async (params = {}) => {
 }
 
 export const fetchHotelDetail = async (id) => {
+  const facilityMap = {
+    'WiFi': 'freeWifi',
+    '停车场': 'freeParking',
+    '餐厅': 'restaurant',
+    '健身房': 'gym',
+    '游泳池': 'pool',
+    '会议室': 'meetingRoom',
+    '洗衣服务': 'laundry',
+    'SPA': 'spa',
+    '前台服务': 'frontDesk24h',
+    '行李寄存': 'luggage',
+    '管家服务': 'butler',
+  }
   try {
     const hotel = await request(`/hotels/${id}`)
     if (!hotel) return null
@@ -194,7 +207,7 @@ export const fetchHotelDetail = async (id) => {
       reviewCount: hotel.ratingCount,
       tags: hotel.tags || [],
       images: hotel.images || [],
-      facilities: hotel.facilities || [],
+      facilities: (hotel.facilities || []).map(f => facilityMap[f] || f),
       nearbyAttractions: hotel.nearbyAttractions || [],
       promotions: (hotel.promotions || []).map(p => p.description || p.type || '优惠'),
       rooms: hotel.roomTypes?.map(rt => ({
@@ -312,4 +325,18 @@ export const removeFavorite = (hotelId) => {
 export const isFavorite = (hotelId) => {
   const favs = getFavorites()
   return favs.some(item => item.id === hotelId)
+}
+
+export const reverseGeocode = async (latitude, longitude) => {
+  try {
+    const data = await request(`/location/reverse?lat=${latitude}&lng=${longitude}`)
+    return {
+      city: data.city || '',
+      province: data.province || '',
+      district: data.district || ''
+    }
+  } catch (error) {
+    console.error('Failed to reverse geocode:', error)
+    return { city: '', province: '', district: '' }
+  }
 }

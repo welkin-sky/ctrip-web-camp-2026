@@ -48,20 +48,25 @@
   margin-bottom: $spacing-4;
 
   .cancel, .confirm {
-    font-size: $font-size-md;
-    color: $color-text-secondary;
-    padding: $spacing-2 $spacing-2;
-    cursor: pointer;
-  }
-  .confirm {
-    color: $color-primary;
-    font-weight: $font-weight-semibold;
-  }
+  font-size: 30rpx;
+  padding: $spacing-2 $spacing-2;
+  cursor: pointer;
+}
+
+.confirm {
+  color: #1677ff;
+  font-weight: 600;
+}
+
+.cancel {
+  color: #666;
+}
   .title {
-    font-size: $font-size-lg;
-    font-weight: $font-weight-semibold;
-    color: $color-text-primary;
-  }
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  letter-spacing: 1px;
+}
 }
 
 .calendar-nav {
@@ -79,10 +84,11 @@
   }
 
   .month-year {
-    font-size: $font-size-lg;
-    font-weight: $font-weight-semibold;
-    color: $color-text-primary;
-  }
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  letter-spacing: 2px;
+}
 }
 
 .calendar-scroll {
@@ -94,11 +100,12 @@
   margin-bottom: $spacing-5;
 
   .month-title {
-    font-size: $font-size-md;
-    font-weight: $font-weight-semibold;
-    margin-bottom: $spacing-3;
-    color: $color-text-secondary;
-  }
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-bottom: $spacing-3;
+  color: #333;
+  letter-spacing: 0.5px;
+}
 }
 
 .weekdays {
@@ -106,11 +113,12 @@
   margin-bottom: $spacing-3;
 
   .weekday {
-    flex: 1;
-    text-align: center;
-    font-size: $font-size-sm;
-    color: $color-text-tertiary;
-  }
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #999;
+  font-weight: 500;
+}
 }
 
 .week-row {
@@ -156,10 +164,11 @@
   }
 
   .day-number {
-    font-size: $font-size-md;
-    margin-bottom: 2px;
-    font-weight: $font-weight-medium;
-  }
+  font-size: 28rpx;
+  margin-bottom: 4px;
+  font-weight: 500;
+  color: #333;
+}
 
   .day-marks {
     display: flex;
@@ -168,9 +177,6 @@
     .day-mark {
       font-size: $font-size-xs;
       color: $color-primary;
-      background: rgba(232, 92, 92, 0.1);
-      padding: 2px 6px;
-      border-radius: $radius-full;
       white-space: nowrap;
     }
   }

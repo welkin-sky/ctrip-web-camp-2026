@@ -58,13 +58,20 @@ const ShareIcon = () => {
 }
 
 const FacilityIcon = ({ facility }) => {
-  if (isH5) {
-    return <View dangerouslySetInnerHTML={{ __html: facility.svgString }} style={{ width: '36rpx', height: '36rpx', display: 'flex', alignItems: 'center', justifyContent: 'center' }} />
+  if (process.env.TARO_ENV === 'h5') {
+    const svgWithSize = (facility?.svgString || '').replace('<svg', '<svg width="18" height="18"')
+    return (
+      <View 
+        dangerouslySetInnerHTML={{ __html: svgWithSize }}
+        style={{ width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      />
+    )
   }
+  const svgDataUrl = `data:image/svg+xml,${encodeURIComponent(facility?.svgString || '')}`
   return (
     <Image 
-      src={facility.icon} 
-      style={{ width: '36rpx', height: '36rpx' }}
+      src={svgDataUrl} 
+      style={{ width: '18px', height: '18px' }}
       mode='aspectFit'
     />
   )
@@ -218,6 +225,8 @@ export default function Op11() {
   const bannerImages = hotel.images && hotel.images.length > 0 ? hotel.images : [hotel.img]
   const sortedRooms = hotel.rooms ? [...hotel.rooms].sort((a, b) => a.price - b.price) : []
   const hotelFacilities = hotel.facilities ? hotel.facilities.map(id => FACILITY_ICONS[id]).filter(Boolean) : []
+  console.log('hotel.facilities:', hotel.facilities)
+  console.log('hotelFacilities:', hotelFacilities)
 
   return (
     <View className='op11'>

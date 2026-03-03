@@ -30,6 +30,28 @@ export default function Op14() {
   const [showDistanceModal, setShowDistanceModal] = useState(false)
   const [showDateModal, setShowDateModal] = useState(false)
   const [showGuestModal, setShowGuestModal] = useState(false)
+  const [userLocation, setUserLocation] = useState(null)
+  const [scrollHeight, setScrollHeight] = useState(0)
+
+  useEffect(() => {
+    const systemInfo = Taro.getSystemInfoSync()
+    const windowHeight = systemInfo.windowHeight
+    const fixedHeight = 260
+    const calculatedHeight = windowHeight - fixedHeight
+    console.log('【ScrollView高度】windowHeight:', windowHeight, 'fixedHeight:', fixedHeight, 'scrollHeight:', calculatedHeight)
+    setScrollHeight(calculatedHeight)
+  }, [])
+
+  useEffect(() => {
+    const isH5 = process.env.TARO_ENV === 'h5'
+    Taro.getLocation({ type: isH5 ? 'wgs84' : 'gcj02', isHighAccuracy: false })
+      .then(res => {
+        setUserLocation({ latitude: res.latitude, longitude: res.longitude })
+      })
+      .catch(err => {
+        console.warn('获取位置失败，距离排序不可用:', err)
+      })
+  }, [])
 
   useEffect(() => {
     const { city, checkIn, checkOut, rooms, adults, childs, price, star, keyword, tag } = router.params
@@ -67,7 +89,7 @@ export default function Op14() {
   }, []);
 
   const loadHotels = async (pageNum = 1) => {
-    if (loading || !hasMore) return
+    if (loading || (pageNum > 1 && !hasMore)) return
     setLoading(true)
     try {
       const params = {
@@ -76,6 +98,10 @@ export default function Op14() {
         page: pageNum,
         pageSize: 10,
         sort: sortType,
+        ...(userLocation ? {
+          userLat: userLocation.latitude,
+          userLng: userLocation.longitude
+        } : {})
       }
       console.log('请求参数:', params)
       const result = await fetchHotelList(params)
@@ -101,14 +127,19 @@ export default function Op14() {
   }
 
   useEffect(() => {
+    setHasMore(true)
+    setHotels([])
     loadHotels(1)
-  }, [filters, sortType])
+  }, [filters, sortType, userLocation])
 
   const onScrollToLower = () => {
+    console.log('【滚动到底部】hasMore:', hasMore, 'loading:', loading, 'page:', page)
     if (hasMore && !loading) {
       const nextPage = page + 1
       setPage(nextPage)
       loadHotels(nextPage)
+    } else {
+      console.log('【滚动到底部】不加载原因:', !hasMore ? '没有更多数据' : '正在加载中')
     }
   }
 
@@ -145,6 +176,9 @@ export default function Op14() {
       ...prev,
       maxDistance: distance,
     }))
+    if (distance === null) {
+      setSortType('smart')
+    }
   }
 
   const handleDateConfirm = (newCheckIn, newCheckOut) => {
@@ -274,6 +308,7 @@ export default function Op14() {
       <ScrollView
         scrollY
         className='hotel-scroll'
+        style={{ height: `${scrollHeight}px` }}
         onScrollToLower={onScrollToLower}
         lowerThreshold={50}
       >

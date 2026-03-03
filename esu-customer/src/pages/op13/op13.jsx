@@ -1,71 +1,80 @@
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
+import { reverseGeocode } from '../../un/api'
 import './op13.scss'
 
-// 引入腾讯地图 SDK
-const QQMapWX = require('qqmap-wx-jssdk')
-let qqmapsdk
+const hotCities = ['北京', '上海', '三亚', '广州', '香港', '深圳', '南京', '成都', '杭州', '重庆', '西安', '苏州']
 
-// 热门城市数据
-const hotCities = ['北京', '上海', '三亚', '广州', '香港', '深圳', '南京', '成都' /* ... */]
-
-// 城市分组数据（按字母索引）
 const cityGroups = {
-  A: ['澳门', '阿巴嘎旗', '阿坝县', '阿尔山' /* ... */],
-  B: ['北京', '保定', '包头', '北海' /* ... */],
-  // ... 其他字母分组
+  A: ['澳门', '阿坝', '阿克苏', '阿拉善', '阿勒泰', '阿里'],
+  B: ['北京', '保定', '包头', '北海', '蚌埠', '宝鸡'],
+  C: ['成都', '重庆', '长沙', '长春', '常州', '沧州'],
+  D: ['东莞', '大连', '大同', '大庆', '德州', '东营'],
+  E: ['鄂尔多斯', '恩施'],
+  F: ['福州', '佛山', '抚顺', '阜阳', '抚州'],
+  G: ['广州', '贵阳', '桂林', '赣州', '广元'],
+  H: ['杭州', '哈尔滨', '海口', '合肥', '呼和浩特', '惠州', '湖州', '衡阳'],
+  J: ['济南', '嘉兴', '金华', '九江', '吉林', '济宁', '荆州', '江门'],
+  K: ['昆明', '开封', '喀什', '克拉玛依'],
+  L: ['兰州', '洛阳', '连云港', '临沂', '柳州', '泸州', '乐山'],
+  M: ['绵阳', '牡丹江', '茂名', '梅州'],
+  N: ['南京', '南昌', '南宁', '宁波', '南通', '南阳'],
+  P: ['平顶山', '濮阳', '莆田'],
+  Q: ['青岛', '泉州', '秦皇岛', '齐齐哈尔', '清远'],
+  R: ['日照', '日喀则'],
+  S: ['上海', '深圳', '苏州', '沈阳', '石家庄', '三亚', '绍兴', '汕头'],
+  T: ['天津', '太原', '唐山', '台州', '泰安'],
+  W: ['武汉', '无锡', '温州', '乌鲁木齐', '潍坊', '威海', '芜湖'],
+  X: ['西安', '厦门', '徐州', '襄阳', '咸阳', '湘潭'],
+  Y: ['烟台', '扬州', '银川', '宜昌', '盐城', '义乌', '岳阳', '榆林'],
+  Z: ['郑州', '珠海', '中山', '淄博', '株洲', '镇江', '湛江', '漳州']
 }
 
 const alphabet = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'W', 'X', 'Y', 'Z']
 
 export default function CitySelect() {
   const [searchText, setSearchText] = useState('')
-  const [history, setHistory] = useState(['北京·武汉大厦酒店(…)', '北京·武汉', '北京', '北京·沙井胡同', '北京·沙井', '西安'])
-  const [currentCity, setCurrentCity] = useState('') // 当前定位城市
+  const [history, setHistory] = useState([])
+  const [currentCity, setCurrentCity] = useState('')
+  const [locating, setLocating] = useState(false)
 
-  // 初始化腾讯地图 SDK
-  useEffect(() => {
-    qqmapsdk = new QQMapWX({
-      key: 'GKVBZ-3JA64-CH7UD-FJRJE-7FLHK-NDFJO' // ⚠️ 替换为你的 Key
-    })
-  }, [])
-
-  // 获取定位
-  const getLocation = () => {
-    Taro.getLocation({
-      type: 'gcj02', // 使用 gcj02 坐标系 [citation:3]
-      success: (res) => {
-        const { latitude, longitude } = res
-        // 逆地址解析：经纬度转城市名 [citation:3][citation:5]
-        qqmapsdk.reverseGeocoder({
-          location: { latitude, longitude },
-          success: (result) => {
-            const city = result.result.address_component.city
-            setCurrentCity(city)
-            // 可选：自动选中城市并返回首页
-            // selectCity(city)
-          },
-          fail: (err) => {
-            console.error('逆地址解析失败', err)
-            Taro.showToast({ title: '定位失败', icon: 'none' })
-          }
-        })
-      },
-      fail: (err) => {
-        console.error('获取定位失败', err)
-        Taro.showToast({ title: '定位失败，请手动选择城市', icon: 'none' })
+  const getLocation = async () => {
+    if (locating) return
+    setLocating(true)
+    
+    try {
+      const isH5 = process.env.TARO_ENV === 'h5'
+      const res = await Taro.getLocation({
+        type: isH5 ? 'wgs84' : 'gcj02'
+      })
+      
+      const location = await reverseGeocode(res.latitude, res.longitude)
+      
+      if (location.city) {
+        setCurrentCity(location.city)
+      } else {
+        Taro.showToast({ title: '无法获取城市', icon: 'none' })
       }
-    })
+    } catch (err) {
+      console.error('定位失败', err)
+      Taro.showToast({ title: '定位失败', icon: 'none' })
+    } finally {
+      setLocating(false)
+    }
   }
 
-  // 页面显示时自动定位 [citation:6]
   useDidShow(() => {
+    const savedHistory = Taro.getStorageSync('cityHistory') || []
+    setHistory(savedHistory)
     getLocation()
   })
 
   // 选择城市
   const selectCity = (city) => {
+    const newHistory = [city, ...history.filter(item => item !== city)].slice(0, 10)
+    setHistory(newHistory)
+    Taro.setStorageSync('cityHistory', newHistory)
     Taro.eventCenter.trigger('citySelected', city)
     Taro.navigateBack()
   }

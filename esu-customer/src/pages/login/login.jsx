@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { View, Input, Button, Text } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
-import { login, register } from '../../un/api'
 import './login.scss'
+
+const mockUsers = [
+  { username: 'admin', password: '123456' },
+  { username: 'test', password: '123456' }
+]
 
 export default function Login() {
   const router = useRouter()
@@ -29,29 +33,32 @@ export default function Login() {
     }
 
     setLoading(true)
-    try {
+    
+    setTimeout(() => {
       if (isLogin) {
-        const res = await login(username, password)
-        Taro.setStorageSync('token', res.token)
-        Taro.setStorageSync('userInfo', res.user)
-        Taro.showToast({ title: '登录成功', icon: 'success' })
-        setTimeout(() => {
-          if (redirect) {
-            Taro.reLaunch({ url: decodeURIComponent(redirect) })
-          } else {
-            Taro.switchTab({ url: '/pages/op1/op1' })
-          }
-        }, 1500)
+        const user = mockUsers.find(u => u.username === username && u.password === password)
+        if (user) {
+          const mockToken = 'mock_token_' + Date.now()
+          Taro.setStorageSync('token', mockToken)
+          Taro.setStorageSync('userInfo', { username: user.username })
+          Taro.showToast({ title: '登录成功', icon: 'success' })
+          setTimeout(() => {
+            if (redirect) {
+              Taro.reLaunch({ url: decodeURIComponent(redirect) })
+            } else {
+              Taro.switchTab({ url: '/pages/op1/op1' })
+            }
+          }, 1000)
+        } else {
+          Taro.showToast({ title: '用户名或密码错误', icon: 'none' })
+        }
       } else {
-        await register(username, password)
+        mockUsers.push({ username, password })
         Taro.showToast({ title: '注册成功，请登录', icon: 'success' })
         setIsLogin(true)
       }
-    } catch (error) {
-      console.error('Auth error:', error)
-    } finally {
       setLoading(false)
-    }
+    }, 500)
   }
 
   const switchMode = () => {
@@ -123,6 +130,12 @@ export default function Login() {
             {isLogin ? '立即注册' : '去登录'}
           </Text>
         </View>
+        
+        {isLogin && (
+          <View className='mock-tip'>
+            <Text className='tip-text'>测试账号：admin / 123456</Text>
+          </View>
+        )}
       </View>
     </View>
   )
